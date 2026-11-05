@@ -22,7 +22,9 @@ export class ShapeEditor implements PaletteListener {
             this._shapeViewer = new ShapeViewer(canvas)
 
             this._shapeViewer = new ShapeViewer(canvas)
-            this._propertiesComponent = new PropertiesComponent()
+            this._propertiesComponent = new PropertiesComponent(
+                document.getElementById("style-input") as HTMLInputElement
+            )
 
             this._shapeViewer.addSelectionListener(this._propertiesComponent)
 

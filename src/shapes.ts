@@ -1,3 +1,6 @@
+import { ShapeChangeListener } from "./ShapeChangeListener.js"
+import { ShapeChangeEvent } from "./ShapeChangeEvent.js"
+
 const canvas = document.getElementById('myCanvas') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
 
@@ -8,6 +11,8 @@ export interface Shape {
 
     readonly path: Path2D
 
+    style: string
+
     /**
      * Draws the shape on the specified canvas context.
      * 
@@ -16,6 +21,8 @@ export interface Shape {
     draw(ctx: CanvasRenderingContext2D): void
 
     drawSelectionBorder(ctx: CanvasRenderingContext2D): void
+
+    addListener(listener: ShapeChangeListener): void;
 
     /**
      * @returns a string representation of the shape.
@@ -29,12 +36,29 @@ export interface Shape {
  */
 export abstract class BaseShape implements Shape {
 
+    private _style: string = "";
+    private _listeners: ShapeChangeListener[] = [];
+
+    set style(style: string) {
+        this._style = style;
+        this.fireChangeEvent(new ShapeChangeEvent(this));
+    }
+
+    get style(): string {
+        return this._style;
+    }
+
+    addListener(listener: ShapeChangeListener): void {
+        this._listeners.push(listener);
+    }
+
+    private fireChangeEvent(e: ShapeChangeEvent): void {
+        this._listeners.forEach(listener => listener.shapeChanged(e));
+    }
+
     public static initWithXY(x: number, y: number): Shape {
         throw Error("Impliment this method")
     }
-
-    // The style used to draw the shape.
-    private style: string
 
     /**
      * Constructs and initializes a BaseShape with the specified style.
@@ -42,7 +66,7 @@ export abstract class BaseShape implements Shape {
      * @param style the style used to draw the shape.
      */
     constructor(style: string) {
-        this.style = style
+        this._style = style
     }
 
     /**

@@ -1,77 +1,53 @@
 import { Shape } from "./shapes.js";
 import { ShapeSelectionEvent } from "./ShapeSelectionEvent.js";
 import { ShapeSelectionListener } from "./ShapeSelectionListener.js";
+import { ShapeChangeListener } from "./ShapeChangeListener.js"
+import { ShapeChangeEvent } from "./ShapeChangeEvent.js"
 
 /**
  * Represents a viewer that displays shapes on a canvas.
  */
-export class ShapeViewer implements ShapeViewer {
+export class ShapeViewer implements ShapeChangeListener {
 
-    // The 2D rendering context used to draw the shapes.
     private _ctx: CanvasRenderingContext2D
-
     private _canvas: HTMLCanvasElement
-
-    // The collection of shapes currently displayed by the viewer.
     private _shapes: Shape[]
-
     private _selectedShape: Shape
-
     private _selectionListeners: ShapeSelectionListener[] = [];
 
-
-    public addSelectionListener(listener: ShapeSelectionListener): void {
-        this._selectionListeners.push(listener);
-
-        console.log(
-            "Selection listener added. Number of listeners:",
-            this._selectionListeners.length
-        );
-    }
-
-    private fireSelectionEvent(event: ShapeSelectionEvent): void {
-        console.log(
-            "Firing selection event. Listeners:",
-            this._selectionListeners.length
-        );
-
-        this._selectionListeners.forEach((listener) => {
-            console.log("Calling listener");
-            listener.shapeSelected(event);
-        });
-    }
-
-
-
-    /**
-     * Constructs and initializes a ShapeViewer using the specified canvas element.
-     * 
-     * @param canvasElement the canvas element used to display the shapes.
-     */
     public constructor(canvasElement: HTMLCanvasElement) {
         this._canvas = canvasElement
         this._ctx = canvasElement.getContext("2d")
         this._shapes = []
     }
 
+    public addSelectionListener(listener: ShapeSelectionListener): void {
+        this._selectionListeners.push(listener);
+    }
+
+    private fireSelectionEvent(event: ShapeSelectionEvent): void {
+        this._selectionListeners.forEach(listener => listener.shapeSelected(event));
+    }
+
     /**
-     * Adds multiple shapes to the viewer and draws them on the canvas.
-     * 
-     * @param shapes the shapes to add to the viewer.
+     * Called by a shape when it changes. Redraws the canvas.
      */
+    public shapeChanged(e: ShapeChangeEvent): void {
+        this.draw()
+    }
+
     public addShapes(shapes: Shape[]): void {
-        this._shapes.push(...shapes)
+        shapes.forEach(shape => {
+            this._shapes.push(shape)
+            shape.addListener(this)
+        })
         this.draw()
         shapes.forEach(shape => console.log(`Added shape ${shape}`))
     }
 
-    /**
-     * Adds a single shape to the viewer and draws it on the canvas.
-     * 
-     * @param shape the shape to add to the viewer.
-     */
     public addShape(shape: Shape): void {
         this._shapes.push(shape)
+        shape.addListener(this)
         this.draw()
         console.log(`Added shape ${shape}`)
     }
@@ -80,9 +56,7 @@ export class ShapeViewer implements ShapeViewer {
         let shape: Shape = null
 
         this._shapes.forEach(s => {
-            const path = s.path
-
-            if (this._ctx.isPointInPath(path, x, y)) {
+            if (this._ctx.isPointInPath(s.path, x, y)) {
                 shape = s
             }
         })
@@ -92,11 +66,7 @@ export class ShapeViewer implements ShapeViewer {
 
     public selectShape(shape: Shape): void {
         this._selectedShape = shape
-
         this.draw()
-
-        console.log("ShapeViewer: shape selected", shape);
-
         this.fireSelectionEvent(new ShapeSelectionEvent(shape));
     }
 
@@ -104,24 +74,15 @@ export class ShapeViewer implements ShapeViewer {
         this.selectShape(null)
     }
 
-    /**
-     * Draws all shapes currently stored in the viewer.
-     * Each shape is drawn using the viewer's canvas rendering context.
-     */
     private draw(): void {
-
         this._ctx.clearRect(0, 0, this._canvas.width, this._canvas.height)
 
         this._shapes.forEach(shape => {
-            
             this._ctx.save()
-
             shape.draw(this._ctx)
-
             if (shape == this._selectedShape) {
                 shape.drawSelectionBorder(this._ctx)
             }
-
             this._ctx.restore()
         })
     }
