@@ -25,6 +25,10 @@ export class ShapeViewer implements ShapeChangeListener {
         this._selectionListeners.push(listener);
     }
 
+    public getSelectedShapes(): Shape[] {
+        return this._selectedShape ? [this._selectedShape] : []
+    }
+
     private fireSelectionEvent(event: ShapeSelectionEvent): void {
         this._selectionListeners.forEach(listener => listener.shapeSelected(event));
     }

@@ -1,5 +1,5 @@
 import { ShapeViewer } from "./shape-viewer.js"
-import { Shape } from "./shapes.js"
+import { Shape, Point } from "./shapes.js"
 
 /**
 * Defines the action protocol used by various components.
@@ -31,6 +31,27 @@ export interface CanvasAction {
     * @param e browser mouse event.
     */
     onClick(e: MouseEvent): void
+
+        /**
+    * Invoked by the controller when a mouse button is pressed down on the canvas.
+    * 
+    * @param e browser mouse event.
+    */
+    onMouseDown(e: MouseEvent): void
+
+    /**
+    * Invoked by the controller when the mouse moves over the canvas.
+    * 
+    * @param e browser mouse event.
+    */
+    onMouseMove(e: MouseEvent): void
+
+    /**
+    * Invoked by the controller when a mouse button is released on the canvas.
+    * 
+    * @param e browser mouse event.
+    */
+    onMouseUp(e: MouseEvent): void
 
 }
 
@@ -82,7 +103,10 @@ abstract class BaseAction implements CanvasAction {
     * 
     * @param e browser mouse event.
     */
-    public abstract onClick(e: MouseEvent): void
+    public onClick(e: MouseEvent): void { }
+    public onMouseDown(e: MouseEvent): void { }
+    public onMouseMove(e: MouseEvent): void { }
+    public onMouseUp(e: MouseEvent): void { }
 
 }
 
@@ -111,7 +135,7 @@ export class SelectAction extends BaseAction {
     * 
     * @param e browser mouse event.
     */
-    public onClick(e: MouseEvent): void {
+    public onMouseDown(e: MouseEvent): void {
         console.log("Select action performed")
 
         const shape: Shape = this.shapeViewer.getShapeAt(e.offsetX, e.offsetY)
@@ -169,5 +193,116 @@ export class AddShapeAction extends BaseAction {
         console.log(`Add ${this._shapeClass.name} shape action performed`)
         const shape = this._shapeClass.initWithXY(e.offsetX, e.offsetY)
         this.shapeViewer.addShape(shape)
+    }
+}
+
+export class CompositionAction implements CanvasAction {
+
+    private _actions: CanvasAction[]
+    private _name: string
+
+    public constructor(actions: CanvasAction[], name: string = undefined) {
+        this._actions = actions
+        this._name = name
+    }
+
+    public get name(): string {
+        if (this._name) {
+            return this._name
+        }
+
+        let name = ""
+        this._actions.forEach(action => name += action.name + " ")
+        return name
+    }
+
+    public get id(): string {
+        let id = ""
+        this._actions.forEach(action => id += action.id + "-")
+        return id
+    }
+
+    public get status(): string {
+        let status = ""
+        this._actions.forEach(action => status += action.status + " ")
+        return status
+    }
+
+    public onClick(e: MouseEvent): void {
+        this._actions.forEach(action => action.onClick(e))
+    }
+
+    public onMouseDown(e: MouseEvent): void {
+        this._actions.forEach(action => action.onMouseDown(e))
+    }
+
+    public onMouseMove(e: MouseEvent): void {
+        this._actions.forEach(action => action.onMouseMove(e))
+    }
+
+    public onMouseUp(e: MouseEvent): void {
+        this._actions.forEach(action => action.onMouseUp(e))
+    }
+}
+
+/**
+* Defines the action used for moving the selected shapes on the canvas.
+* The user presses the mouse button down, drags the mouse and releases the button.
+*/
+export class MoveAction extends BaseAction {
+
+    // The previous location of the mouse. Null when no drag is in progress.
+    private prevPoint: Point = null
+
+    /**
+    * Returns the name of the action.
+    */
+    public get name(): string {
+        return "Move"
+    }
+
+    /**
+    * Returns the status message displayed when the action is active.
+    */
+    public get status(): string {
+        return "Drag the selected shape to move it."
+    }
+
+    /**
+    * Starts the drag if at least one shape is selected.
+    * 
+    * @param e browser mouse event.
+    */
+    public onMouseDown(e: MouseEvent): void {
+        if (this.shapeViewer.getSelectedShapes().length > 0) {
+            this.prevPoint = new Point(e.offsetX, e.offsetY)
+        }
+    }
+
+    /**
+    * Moves the selected shapes by the distance the mouse has moved since the previous event.
+    * 
+    * @param e browser mouse event.
+    */
+    public onMouseMove(e: MouseEvent): void {
+        if (this.prevPoint) {
+            const translationVector = new Point(
+                e.offsetX - this.prevPoint.x,
+                e.offsetY - this.prevPoint.y
+            )
+
+            this.shapeViewer.getSelectedShapes().forEach(shape => shape.translate(translationVector))
+
+            this.prevPoint = new Point(e.offsetX, e.offsetY)
+        }
+    }
+
+    /**
+    * Ends the drag.
+    * 
+    * @param e browser mouse event.
+    */
+    public onMouseUp(e: MouseEvent): void {
+        this.prevPoint = null
     }
 }

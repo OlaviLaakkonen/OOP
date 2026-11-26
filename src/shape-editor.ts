@@ -1,7 +1,7 @@
 import { ShapeViewer } from "./shape-viewer.js"
 import { PropertiesComponent } from "./PropertiesComponent.js"
 import { PaletteComponent, PaletteListener, SelectedActionChangedEvent } from "./shape-palette.js"
-import { AddShapeAction, SelectAction } from "./shape-actions.js"
+import { AddShapeAction, SelectAction, MoveAction, CompositionAction } from "./shape-actions.js"
 import { circle, rectangle, square, rhombus, hexagon } from "./shapes.js"
 import { StatusBar } from "./shape-status.js"
 import { CanvasController } from "./shape-controller.js"
@@ -29,13 +29,16 @@ export class ShapeEditor implements PaletteListener {
             this._shapeViewer.addSelectionListener(this._propertiesComponent)
 
             this._palette = new PaletteComponent(document.getElementById("palette"), [
-                new SelectAction(this._shapeViewer),
+                new CompositionAction(
+                    [new SelectAction(this._shapeViewer), new MoveAction(this._shapeViewer)],
+                    "Select and Move"
+                ),
                 new AddShapeAction(rectangle, this._shapeViewer),
                 new AddShapeAction(circle, this._shapeViewer),
                 new AddShapeAction(square, this._shapeViewer),
                 new AddShapeAction(hexagon, this._shapeViewer),
                 new AddShapeAction(rhombus, this._shapeViewer),
-        ])
+            ])
 
         this._statusBar = new StatusBar(document.getElementById("status"))
 
